@@ -1,0 +1,98 @@
+flowchart TB
+    USER([User submits a math problem]) --> MAIN["main.py<br/>Session and problem entry point"]
+    MAIN --> ORCH["Python Orchestrator<br/>run_until_terminal()"]
+    ORCH <--> STATE[("Persistent AgentState<br/>problem • artifacts • status<br/>next_node • recovery history")]
+    ORCH --> SELECT["Read next_node / select agent"]
+    SELECT --> INVOKE["Invoke LangGraph<br/>one selected agent node"]
+    INVOKE -. "dispatch" .-> ANALYZER
+
+    subgraph PIPELINE["Problem-solving agents"]
+        direction TB
+        ANALYZER["Problem Analyzer"] --> PLANNER["Implementation Planner"]
+        PLANNER -->|"when useful"| DOCS["Context7 Documentation Search<br/>(optional)"]
+        PLANNER -->|"otherwise"| GENERATOR["Code Generator"]
+        DOCS --> GENERATOR["Code Generator"]
+        GENERATOR --> EXECUTOR["Python Executor<br/>per-process timeout and output limits"]
+        EXECUTOR --> VERIFIER["Independent Verifier"]
+        VERIFIER --> REVIEWER["Code Reviewer<br/>blind / contextual assessment"]
+        REVIEWER --> CONTRACT{"Acceptance contract satisfied?"}
+        CONTRACT -->|Yes| ANSWER["Answer Generator"]
+        ALT["Alternative Code Generator<br/>independent implementation approach"] --> EXECUTOR
+    end
+
+    INVOKE -. "may dispatch selected node" .-> PLANNER
+    INVOKE -. "may dispatch selected node" .-> DOCS
+    INVOKE -. "may dispatch selected node" .-> GENERATOR
+    INVOKE -. "may dispatch selected node" .-> EXECUTOR
+    INVOKE -. "may dispatch selected node" .-> VERIFIER
+    INVOKE -. "may dispatch selected node" .-> REVIEWER
+    INVOKE -. "may dispatch alternative approach" .-> ALT
+
+    CONTRACT -->|No / inconclusive| RECOVERY
+    EXECUTOR -. "execution failure" .-> RECOVERY
+    DOCS -. "retrieval failure" .-> RECOVERY
+    VERIFIER -. "failed / invalid report" .-> RECOVERY
+    REVIEWER -. "stop / rejection" .-> RECOVERY
+
+    subgraph RECOVERY_CONTROL["Recovery and failure control"]
+        direction TB
+        RECOVERY["Recovery Controller"] --> STRATEGIST["LLM Recovery Strategist"]
+        STRATEGIST -->|"valid decision"| TARGET["Choose recovery destination"]
+        STRATEGIST -->|"unavailable / invalid"| FALLBACK["Deterministic Python fallback"]
+        FALLBACK --> TARGET
+    end
+    TARGET -. "sets next_node" .-> ORCH
+    RECOVERY -. "records failure and recovery reason" .-> STATE
+
+    subgraph SERVICES["Model runtime and tools"]
+        direction TB
+        RUNTIME["Model Runtime<br/>per-agent model selection"]
+        REQUESTY["Requesty API"]
+        LOCAL["Local Qwen backend<br/>(when configured)"]
+        RUNTIME --> REQUESTY
+        RUNTIME --> LOCAL
+        TOOLS["Allow-listed agent tools"]
+        SYMBOLIC["Symbolic / numerical tools"]
+        CONTEXT["Documentation retrieval"]
+        TOOLS --> SYMBOLIC
+        TOOLS --> CONTEXT
+    end
+    ANALYZER -. "model request" .-> RUNTIME
+    PLANNER -. "model request" .-> RUNTIME
+    GENERATOR -. "model request" .-> RUNTIME
+    VERIFIER -. "model request" .-> RUNTIME
+    REVIEWER -. "model request" .-> RUNTIME
+    STRATEGIST -. "model request" .-> RUNTIME
+    DOCS -. "retrieval" .-> CONTEXT
+
+    subgraph OBSERVABILITY["Observability and run artifacts"]
+        direction TB
+        TERMINAL["Terminal output<br/>progress • routes • errors"]
+        SESSION["Session log"]
+        RUNLOG["Per-problem console log"]
+        CALLS["llm_calls.jsonl<br/>model • usage • latency • call metadata"]
+        RESULTS["result.json / CSV<br/>final state and run summary"]
+        REASONING["Provider-emitted reasoning fields<br/>only when supplied by the provider"]
+        TERMINAL --> SESSION
+        TERMINAL --> RUNLOG
+    end
+    MAIN -. "starts session logging" .-> TERMINAL
+    ORCH -. "step and route events" .-> TERMINAL
+    RUNTIME -. "call metadata" .-> CALLS
+    RUNTIME -. "reasoning stream, if available" .-> REASONING
+    REASONING -. "streamed when available" .-> TERMINAL
+    STATE -. "run state" .-> RESULTS
+    ANSWER --> COMPLETE([Completed])
+    COMPLETE --> RESULTS
+
+    subgraph TERMINAL_STATES["Pause and terminal states"]
+        direction LR
+        EXHAUSTED(["requesty_exhausted<br/>explicit quota / credit exhaustion"])
+        PAUSED(["awaiting_user<br/>clarification required"])
+        INTERRUPTED(["interrupted<br/>user interruption"])
+    end
+    MAIN -. "clarification needed" .-> PAUSED
+    MAIN -. "keyboard interrupt" .-> INTERRUPTED
+    INVOKE -. "provider/API failure" .-> CLASSIFY{"Provider error classification"}
+    CLASSIFY -->|"explicit quota / credits exhausted"| EXHAUSTED
+    CLASSIFY -->|"retryable / other failure"| RECOVERY

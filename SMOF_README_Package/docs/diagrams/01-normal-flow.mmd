@@ -1,0 +1,26 @@
+flowchart TD
+    U["User: Mathematical Problem"]
+    O["Python Orchestrator"]
+    A["1. Problem Analyzer"]
+    P["2. Implementation Planner"]
+    D["3. Documentation Search (Optional)"]
+    G["4. Code Generator"]
+    E["5. Python Executor"]
+    V["6. Independent Verifier"]
+    R["7. Code Reviewer"]
+    C{"8. Acceptance Contract"}
+    AN["9. Answer Generator"]
+    DONE(["Completed"])
+
+    U --> O
+    O --> A --> O
+    O --> P --> O
+    O --> D --> O
+    O --> G --> O
+    O --> E --> O
+    O --> V --> O
+    O --> R --> O
+    O --> C
+    C -->|Accepted| O
+    O --> AN --> O
+    O --> DONE

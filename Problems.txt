@@ -1,0 +1,16 @@
+
+Difficulty:9/10
+
+Solve the following double integral exactly:
+
+I = integral from 0 to 1 of integral from 0 to 1 of
+
+
+[ln^2(x) * ln^2(y) * ln^2(1 - x*y) / (1 - x*y)] dx dy
+
+\[
+I=\int_0^1\int_0^1
+\frac{\ln(x)\,\ln(y)\,\ln(1-xy)}
+{xy(1-xy)}
+\,dx\,dy.
+\]

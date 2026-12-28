@@ -1,0 +1,53 @@
+
+flowchart TB
+    USER["User"]
+    MAIN["main.py"]
+    ORCH["Orchestrator<br/>run_until_terminal()"]
+    ROUTER["Node Selector<br/>reads next_node"]
+    STATE[("Shared AgentState<br/>Problem + Plans + Code + Results<br/>Reviews + Errors + History + next_node")]
+
+    USER --> MAIN
+    MAIN --> ORCH
+    ORCH <--> STATE
+    ORCH --> ROUTER
+
+    subgraph AGENTS["Agent Nodes — one selected node per invocation"]
+        direction TB
+        A["Problem Analyzer"]
+        P["Implementation Planner"]
+        D["Documentation Search"]
+        G["Code Generator"]
+        E["Python Executor"]
+        V["Independent Verifier"]
+        R["Code Reviewer"]
+        ALT["Alternative Code Generator"]
+        ANS["Answer Generator"]
+        RC["Recovery Controller"]
+    end
+
+    ROUTER -->|"select one node"| A
+    ROUTER --> P
+    ROUTER --> D
+    ROUTER --> G
+    ROUTER --> E
+    ROUTER --> V
+    ROUTER --> R
+    ROUTER --> ALT
+    ROUTER --> ANS
+    ROUTER --> RC
+
+    A -->|"structured output"| STATE
+    P -->|"structured output"| STATE
+    D -->|"retrieval result"| STATE
+    G -->|"generated code + metadata"| STATE
+    E -->|"execution result / error"| STATE
+    V -->|"verification report"| STATE
+    R -->|"review + recommendations"| STATE
+    ALT -->|"alternative implementation"| STATE
+    ANS -->|"final answer"| STATE
+    RC -->|"recovery decision + next_node"| STATE
+
+    STATE -->|"updated state"| ORCH
+
+    style STATE fill:#dcecff,stroke:#3673b9,stroke-width:2px
+    style ORCH fill:#e7f2e7,stroke:#39804a,stroke-width:2px

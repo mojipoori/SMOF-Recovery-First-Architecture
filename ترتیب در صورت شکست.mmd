@@ -1,0 +1,24 @@
+
+flowchart TD
+    FAIL["Agent Failure / Rejection"]
+    O["Orchestrator"]
+    RC["Recovery Controller"]
+    RS["LLM Recovery Strategist"]
+    FB["Python Deterministic Fallback"]
+    CHOOSE["Select Recovery Target"]
+
+    FAIL --> O
+    O --> RC
+    RC --> RS
+    RS -->|"Valid Decision"| CHOOSE
+    RS -->|"Invalid / Unavailable"| FB
+    FB --> CHOOSE
+
+    CHOOSE --> A["Problem Analyzer"]
+    CHOOSE --> P["Implementation Planner"]
+    CHOOSE --> G["Code Generator"]
+    CHOOSE --> V["Independent Verifier"]
+    CHOOSE --> R["Code Reviewer"]
+    CHOOSE --> ALT["Alternative Code Generator"]
+    ALT --> E["Python Executor"]
+    CHOOSE --> E
