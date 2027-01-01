@@ -116,7 +116,7 @@ The architecture brings the solving pipeline, recovery control, model/tool servi
 
 ## 4. Early experimental observations
 
-Two runs provide useful case studies. They are **qualitative observations**, not a benchmark, and the problems differ in difficulty.Run-specific observations and execution details are documented in the [Session Log](logs/smof_session_20261228_191307_012588.log).
+Two runs provide useful case studies. They are **qualitative observations**, not a benchmark, and the problems differ in difficulty. Run-specific observations and execution details are documented in the [Session Log](logs/smof_session_20261228_191307_012588.log).
 
 ### A. Harder integral: recovery was exercised, verification was not conclusive
 
